@@ -3,6 +3,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Users, MessageSquare, FileText, Settings, LogOut } from "lucide-react";
 import { useNavigate } from "react-router-dom";
+import { showInfo } from "@/utils/notifications";
 
 const Dashboard = () => {
   const [user, setUser] = useState<any>(null);
@@ -19,14 +20,27 @@ const Dashboard = () => {
     fetchStats();
   }, []);
 
-  const fetchStats = async () => {
-    try {
-      const response = await fetch('http://localhost:3001/api/dashboard');
-      const data = await response.json();
-      setStats(data);
-    } catch (error) {
-      console.error('Erro ao carregar estatísticas:', error);
-    }
+  const fetchStats = () => {
+    const contatos = JSON.parse(localStorage.getItem('contatos') || '[]');
+    const recursos = JSON.parse(localStorage.getItem('recursos') || '[]');
+    const depoimentos = JSON.parse(localStorage.getItem('depoimentos') || '[]');
+    
+    const contatosNaoLidos = contatos.filter((c: any) => !c.lido).length;
+    const contatos30Dias = contatos.filter((c: any) => {
+      const dataContato = new Date(c.dataEnvio);
+      const agora = new Date();
+      const diferenca = agora.getTime() - dataContato.getTime();
+      return diferenca <= (30 * 24 * 60 * 60 * 1000);
+    }).length;
+    const recursosAtivos = recursos.filter((r: any) => r.ativo).length;
+    const depoimentosPendentes = depoimentos.filter((d: any) => !d.aprovado).length;
+    
+    setStats({
+      ContatosPendentes: contatosNaoLidos,
+      DepoimentosPendentes: depoimentosPendentes,
+      RecursosAtivos: recursosAtivos,
+      ContatosUltimos30Dias: contatos30Dias
+    });
   };
 
   const handleLogout = () => {
@@ -44,7 +58,7 @@ const Dashboard = () => {
             <h1 className="text-3xl font-bold">Dashboard</h1>
             <p className="text-muted-foreground">Bem-vindo, {user.Nome}</p>
             <span className={`px-2 py-1 rounded text-xs ${user.Tipo === 'Admin' ? 'bg-red-100 text-red-800' : 'bg-blue-100 text-blue-800'}`}>
-              {user.Tipo}
+              {user.Tipo === 'Usuario' ? 'Usuário' : user.Tipo}
             </span>
           </div>
           <Button onClick={handleLogout} variant="outline">
@@ -107,7 +121,7 @@ const Dashboard = () => {
               <p className="text-sm text-muted-foreground mb-4">
                 Visualizar e responder mensagens recebidas
               </p>
-              <Button className="w-full">Acessar</Button>
+              <Button className="w-full" onClick={() => navigate('/gerenciar-contatos')}>Acessar</Button>
             </CardContent>
           </Card>
 
@@ -122,7 +136,22 @@ const Dashboard = () => {
               <p className="text-sm text-muted-foreground mb-4">
                 Adicionar, editar e organizar recursos
               </p>
-              <Button className="w-full">Acessar</Button>
+              <Button className="w-full" onClick={() => navigate('/gerenciar-recursos')}>Acessar</Button>
+            </CardContent>
+          </Card>
+
+          <Card className="cursor-pointer hover:shadow-lg transition-shadow">
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <MessageSquare className="w-5 h-5" />
+                Gerenciar Depoimentos
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <p className="text-sm text-muted-foreground mb-4">
+                Aprovar e gerenciar depoimentos
+              </p>
+              <Button className="w-full" onClick={() => navigate('/gerenciar-depoimentos')}>Acessar</Button>
             </CardContent>
           </Card>
 
@@ -138,7 +167,7 @@ const Dashboard = () => {
                 <p className="text-sm text-muted-foreground mb-4">
                   Administrar usuários e permissões
                 </p>
-                <Button className="w-full" onClick={() => window.location.href = '/gerenciar-usuarios'}>Acessar</Button>
+                <Button className="w-full" onClick={() => navigate('/gerenciar-usuarios')}>Acessar</Button>
               </CardContent>
             </Card>
           )}

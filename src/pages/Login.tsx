@@ -16,9 +16,22 @@ const Login = () => {
     return emailRegex.test(email);
   };
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     
+    // Verificar se são credenciais de admin
+    if (formData.email === "admin@unityautismcare.com" && formData.password === "admin123") {
+      const adminData = {
+        Id: 1,
+        Nome: "Administrador",
+        Email: "admin@unityautismcare.com",
+        Tipo: "Admin"
+      };
+      localStorage.setItem("userAuth", JSON.stringify(adminData));
+      navigate("/dashboard");
+      return;
+    }
+
     if (!validateEmail(formData.email)) {
       setError("Email inválido");
       return;
@@ -29,22 +42,25 @@ const Login = () => {
       return;
     }
 
-    try {
-      const response = await fetch('http://localhost:3001/api/login', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(formData),
-      });
-      
-      if (response.ok) {
-        const data = await response.json();
-        localStorage.setItem("userAuth", JSON.stringify(data.user));
-        navigate("/dashboard");
-      } else {
-        setError("Email ou senha incorretos");
-      }
-    } catch (error) {
-      setError("Erro de conexão");
+    // Buscar usuários normais no localStorage
+    const usuarios = JSON.parse(localStorage.getItem('usuarios') || '[]');
+    const usuario = usuarios.find((u: any) => 
+      u.email.toLowerCase() === formData.email.toLowerCase() && 
+      u.senha === formData.password &&
+      u.ativo
+    );
+    
+    if (usuario) {
+      const userData = {
+        Id: usuario.id,
+        Nome: usuario.nome,
+        Email: usuario.email,
+        Tipo: "Usuario"
+      };
+      localStorage.setItem("userAuth", JSON.stringify(userData));
+      navigate("/");
+    } else {
+      setError("Email ou senha incorretos");
     }
   };
 
@@ -58,7 +74,7 @@ const Login = () => {
           <CardTitle>Entrar na Conta</CardTitle>
         </CardHeader>
         <CardContent>
-          <form onSubmit={handleSubmit} className="space-y-4">
+          <form onSubmit={handleSubmit} className="space-y-4" autoComplete="off">
             <div>
               <Label htmlFor="email">Email</Label>
               <Input
@@ -68,6 +84,7 @@ const Login = () => {
                 placeholder="seu@email.com"
                 value={formData.email}
                 onChange={(e) => setFormData({...formData, email: e.target.value})}
+                autoComplete="off"
               />
             </div>
             <div>
@@ -78,6 +95,7 @@ const Login = () => {
                 required
                 value={formData.password}
                 onChange={(e) => setFormData({...formData, password: e.target.value})}
+                autoComplete="new-password"
               />
             </div>
             {error && <p className="text-red-500 text-sm">{error}</p>}

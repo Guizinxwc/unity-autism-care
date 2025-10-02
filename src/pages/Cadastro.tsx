@@ -5,6 +5,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { UserPlus } from "lucide-react";
 import { Link, useNavigate } from "react-router-dom";
+import { showSuccess, showError } from "@/utils/notifications";
 
 const Cadastro = () => {
   const [formData, setFormData] = useState({
@@ -25,7 +26,7 @@ const Cadastro = () => {
     return password.length >= 8 && /[A-Z]/.test(password) && /[0-9]/.test(password);
   };
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     
     if (!validateEmail(formData.email)) {
@@ -43,27 +44,30 @@ const Cadastro = () => {
       return;
     }
 
-    try {
-      const response = await fetch('http://localhost:3001/api/cadastro', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          nome: formData.nome,
-          email: formData.email,
-          senha: formData.senha
-        }),
-      });
-      
-      if (response.ok) {
-        alert("Cadastro realizado com sucesso!");
-        navigate("/login");
-      } else {
-        const data = await response.json();
-        setError(data.error || "Erro ao cadastrar");
-      }
-    } catch (error) {
-      setError("Erro de conexão");
+    // Salvar no localStorage
+    const usuarios = JSON.parse(localStorage.getItem('usuarios') || '[]');
+    
+    // Verificar se email já existe
+    if (usuarios.find((u: any) => u.email === formData.email)) {
+      setError("Email já cadastrado");
+      return;
     }
+    
+    const novoUsuario = {
+      id: Date.now(),
+      nome: formData.nome,
+      email: formData.email,
+      senha: formData.senha,
+      tipo: "Usuario",
+      ativo: true,
+      dataCriacao: new Date().toISOString()
+    };
+    
+    usuarios.push(novoUsuario);
+    localStorage.setItem('usuarios', JSON.stringify(usuarios));
+    
+    showSuccess("Cadastro realizado com sucesso!");
+    navigate("/");
   };
 
   return (
@@ -124,6 +128,7 @@ const Cadastro = () => {
                 onChange={(e) => setFormData({...formData, confirmarSenha: e.target.value})}
               />
             </div>
+
             {error && <p className="text-red-500 text-sm">{error}</p>}
             <Button type="submit" className="w-full">Cadastrar</Button>
           </form>
